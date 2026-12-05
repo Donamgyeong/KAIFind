@@ -11,7 +11,6 @@ import type {
   ProcessingStatus,
 } from "../api/types";
 import { useAction } from "../api/useAction";
-import { useCachedRemote } from "../api/useCachedRemote";
 import { useBuildings, useCategories } from "../api/useReferences";
 import { useRemote, useVisiblePolling } from "../api/useRemote";
 import {
@@ -94,9 +93,7 @@ function ReportCard({
   const { t } = useSession();
   const path = "/lost-reports/" + report.reportId;
   const open = report.status === "OPEN";
-  const matches = useCachedRemote<MatchPage>(
-    open ? path + "/matches?size=1" : null,
-  );
+  const matches = useRemote<MatchPage>(open ? path + "/matches?size=1" : null);
   const codes = report.possibleBuildingIds
     .map((id) => buildings.find((building) => building.buildingId === id)?.code)
     .filter(Boolean)
@@ -136,11 +133,9 @@ function ReportCard({
 export default function LostReports() {
   const { t } = useSession();
   const [page, setPage] = useState(0);
-  const reports = useCachedRemote<Page<LostReport>>(
-    "/lost-reports?page=" + page,
-  );
+  const reports = useRemote<Page<LostReport>>("/lost-reports?page=" + page);
   const buildings = useBuildings();
-  const activeCount = useCachedRemote<Page<LostReport>>(
+  const activeCount = useRemote<Page<LostReport>>(
     (reports.data?.totalPages ?? 0) > 1
       ? "/lost-reports?status=OPEN&size=1"
       : null,

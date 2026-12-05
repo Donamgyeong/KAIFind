@@ -31,10 +31,7 @@ interface Options {
   anonymous?: boolean;
 }
 
-export function createApi(
-  onSessionExpired: () => void,
-  onMutationSuccess: (path: string) => void,
-) {
+export function createApi(onSessionExpired: () => void) {
   let csrf: Promise<string> | undefined;
   let language: Language = "ko";
   let epoch = 0;
@@ -96,15 +93,15 @@ export function createApi(
     },
     async request<T>(path: string, options: Options = {}): Promise<T> {
       const requestEpoch = epoch;
-      const writing = options.method !== undefined && options.method !== "GET";
       try {
-        const header = writing ? await token() : undefined;
+        const header =
+          options.method && options.method !== "GET"
+            ? await token()
+            : undefined;
         if (requestEpoch !== epoch)
           throw new DOMException("Session changed", "AbortError");
         options.signal?.throwIfAborted();
-        const result = await send<T>(path, options, header);
-        if (writing) onMutationSuccess(path);
-        return result;
+        return await send<T>(path, options, header);
       } catch (error) {
         if (requestEpoch === epoch && error instanceof ApiError) {
           if (
