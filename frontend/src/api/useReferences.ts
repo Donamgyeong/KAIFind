@@ -1,13 +1,13 @@
 import type { Building, Category } from "./types";
-import { useRemote } from "./useRemote";
+import { useCachedRemote } from "./useCachedRemote";
 
 export function useBuildings(includePostedCount = false) {
-  return useRemote<{ items: Building[] }>(
+  return useCachedRemote<{ items: Building[] }>(
     includePostedCount ? "/buildings?includePostedCount=true" : "/buildings",
     true,
   );
 }
 
 export function useCategories() {
-  return useRemote<{ items: Category[] }>("/categories", true);
+  return useCachedRemote<{ items: Category[] }>("/categories", true);
 }
