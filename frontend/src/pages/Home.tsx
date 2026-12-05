@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useSession } from "../api/session-context";
 import type { ItemStatus, ItemSummary, Page } from "../api/types";
 import { useBuildings, useCategories } from "../api/useReferences";
-import { useRemote } from "../api/useRemote";
+import { useCachedRemote } from "../api/useCachedRemote";
 import filterIcon from "../assets/filter.svg";
 import DateField from "../ui/DateField";
 import { ErrorState, Loading, Pagination, Status } from "../ui/controls";
@@ -117,7 +117,7 @@ export default function Home() {
     });
   }
 
-  const items = useRemote<Page<ItemSummary>>(
+  const items = useCachedRemote<Page<ItemSummary>>(
     "/found-items?" + request.toString(),
     true,
   );
