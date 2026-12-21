@@ -12,20 +12,19 @@
 
 ```sh
 docker compose exec -T -w /app backend python -m alembic upgrade head
-docker compose exec -T -w /app backend python -m scripts.manage_text_analysis initialize
 ```
 
-initialize는 실제 모델을 로딩한 뒤 runtime.profile의 fingerprint를 재계산하고 프로필과 정책을
-멱등 등록한다. 정책은 카테고리 동일, 발견일의 KST 날짜 >= lostDateFrom,
+분석 활성 환경에서 앱은 실제 모델을 로딩한 뒤 활성 정책이 없으면 runtime.profile의 fingerprint를
+재계산하고 프로필, 정책, 활성 정책 포인터를 한 트랜잭션에서 등록한다.
+정책은 카테고리 동일, 발견일의 KST 날짜 >= lostDateFrom,
 건물 OR canonical 키워드이며 lostDateTo 상한을 추가하지 않는다.
 최초 matching_runtime 행만 생성하며 이미 활성화된 다른 정책을 교체하지 않는다.
 프로필 이름은 전체 fingerprint로 생성한다. 내용이 다른 프로필·정책을 UPDATE하지 않는다.
 
-분석 활성화 환경에서 앱은 모델 준비 후 활성 정책·프로필의 무결성과 실제 모델의 일치 여부를
-확인하고 워커를 시작한다. 정책 누락은 MATCHING_POLICY_NOT_CONFIGURED,
-불일치는 ANALYSIS_PROFILE_MISMATCH로 startup을 실패시킨다. 임의 프로필·가짜 READY·원본만
-저장하는 fallback은 없다. 초기화 후 backend를 재시작한다. TEXT_ANALYSIS_ENABLED=false는
-일반 API 테스트와 명시적인 분석 비활성 환경용이며 분석 요청 함수의 정책 검증은 우회하지 않는다.
+앱은 활성 정책·프로필의 무결성과 실제 모델과의 일치를 검증하고 트랜잭션을 커밋한 뒤 워커를 시작한다.
+모델 불일치는 ANALYSIS_PROFILE_MISMATCH로 기동을 실패시킨다. 수동 점검에는 같은 로직을 실행하는
+`python -m scripts.manage_text_analysis initialize` 명령을 사용할 수 있다. `TEXT_ANALYSIS_ENABLED=false`는
+일반 API 테스트와 명시적인 분석 비활성 환경용이며, 기동 시 정책을 등록하지 않는다. 분석 요청 함수의 정책 검증은 유지된다.
 
 프로필 교체는 유지보수 모드에서 비활성 프로필 backfill·정책 전환·전체 재평가 후 쓰기를 재개하는
 기존 설계를 따른다. 이 명령은 정책 교체나 무중단 전환을 수행하지 않는다. 후보 계산이 없는

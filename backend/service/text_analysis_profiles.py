@@ -1,4 +1,4 @@
-"""Immutable analysis identity and explicit first-time policy activation."""
+"""Immutable analysis identity and first-time policy activation."""
 import hashlib
 
 from sqlalchemy import select
@@ -58,7 +58,13 @@ async def active_policy(db, expected_profile=None):
 
 
 async def initialize_policy(db, profile, *, now):
-    """Caller commits. Never replaces an already active policy."""
+    """Validate an active policy or register the initial policy in the caller's transaction."""
+    try:
+        return await active_policy(db, profile)
+    except AnalysisError as exc:
+        if exc.code != 'MATCHING_POLICY_NOT_CONFIGURED':
+            raise
+
     values = validate_profile(profile)
     await db.execute(insert(TextAnalysisProfile).values(
         name='analysis-' + profile['fingerprint'], **values,

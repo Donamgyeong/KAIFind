@@ -2,7 +2,7 @@
 
 번역·키워드 모델은 앱 startup에서 기본 활성화된다. 최초 실행/새 이미지 설치 후 기존 backend 컨테이너에서 `python -m scripts.prepare_translation_model`과 `python -m scripts.prepare_keyword_resources`로 로컬 번역 모델·WordNet을 준비한다. spaCy 영어 모델은 requirements.txt로 설치한다. 누락 시 startup은 실패하며 준비 후 backend를 재시작한다. 설치·환경설정·평가와 후속 연결 범위는 [런타임 안내](docs/design/translation-runtime.md)와 [spaCy·WordNet 설계](docs/design/spacy-wordnet-keywords.md)를 참고한다. 일반 API 테스트는 번역 모델을 비활성화하고 실제 모델 테스트는 별도 명시 실행한다.
 
-3단계 분석 워커: 모델 준비 후 기존 backend의 `/app`에서 `python -m alembic upgrade head`, `python -m scripts.manage_text_analysis initialize`를 수행하고 backend를 재시작한다. 활성 정책 누락·모델 불일치 시 startup은 실패한다. 초기화·복구·재시도 명령과 4단계 호출 계약은 [분석 작업 안내](docs/design/text-analysis-worker.md)를 따른다.
+3단계 분석 워커는 모델 자원과 DB 마이그레이션이 준비된 상태에서 기동한다. 분석이 활성화되어 있고 활성 정책이 없으면 최초 기동 시 분석 프로필과 기본 매칭 정책을 등록한다. 기존 정책은 실제 모델과의 일치 여부를 검증하며, 불일치 시 기동에 실패한다. [분석 작업 안내](docs/design/text-analysis-worker.md)에서 준비·복구·재시도 명령을 확인할 수 있다.
 
 기존 상위 `docker-compose.yaml`의 세 서비스를 함께 사용한다.
 
