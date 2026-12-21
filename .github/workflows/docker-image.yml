@@ -32,10 +32,10 @@ jobs:
       - name: Build images
         env:
           IMAGE_TAG: ${{ github.sha }}
-        run: docker compose -f production.yml build
+        run: docker compose -f production.yaml build
 
       - name: Push images
         if: github.event_name == 'push'
         env:
           IMAGE_TAG: ${{ github.sha }}
-        run: docker compose -f production.yml push
+        run: docker compose -f production.yaml push
