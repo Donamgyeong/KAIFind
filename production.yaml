@@ -1,20 +1,25 @@
 services:
   frontend:
-    build: ./frontend
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    image: ghcr.io/donamgyeong/kaifind/frontend:${IMAGE_TAG:-latest}
     container_name: frontend
-    ports:
-      - "3000:3000"
     networks:
       - app-net
+    ports:
+      - "3000:3000"
     depends_on:
       backend:
         condition: service_healthy
   
   backend:
-    build: ./backend
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    image: ghcr.io/donamgyeong/kaifind/backend:${IMAGE_TAG:-latest}
     container_name: backend
     init: true
-    working_dir: /app
     networks:
       - app-net
       - db-net
@@ -65,8 +70,6 @@ services:
         condition: service_healthy
       storage:
         condition: service_healthy
-    volumes:
-      - ./backend:/app
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/', timeout=3).close()"]
       interval: 10s
@@ -107,7 +110,20 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    
+
+  proxy:
+    build:
+      context: ./proxy
+      dockerfile: Dockerfile.prod
+    container_name: proxy
+    ports:
+      - "80:80"
+    networks:
+      - app-net
+    depends_on:
+      - frontend
+      - backend
+  
   tunnel:
     image: cloudflare/cloudflared:latest
     container_name: tunnel

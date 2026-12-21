@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import os
 
 from fastapi import FastAPI
@@ -17,7 +18,7 @@ from service.notification_worker import NotificationWorker
 from service.keyword_worker import KeywordWorker
 from service.outbox_worker import AnalysisWorker
 from service.matching_worker import MatchingWorker
-from service.text_analysis_profiles import active_policy
+from service.text_analysis_profiles import initialize_policy
 
 
 @asynccontextmanager
@@ -44,8 +45,10 @@ async def lifespan(app):
             try:
                 runtime = TranslationRuntime(TranslationSettings.from_environment())
                 await runtime.start()
-                async with session_factory()() as db:
-                    await active_policy(db, runtime.profile)
+
+                async with session_factory()() as db, db.begin():
+                    await initialize_policy(db, runtime.profile, now=datetime.now(timezone.utc))
+
                 worker = AnalysisWorker(runtime, session_factory())
                 worker.start()
                 matching_worker = MatchingWorker(session_factory())

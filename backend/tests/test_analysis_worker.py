@@ -211,6 +211,30 @@ async def test_failure_retry_and_audited_manual_retry(analysis_env, retryable):
 
 
 @pytest.mark.asyncio
+async def test_concurrent_policy_initialization_preserves_active_policy(analysis_env):
+    env = analysis_env
+
+    async def initialize(profile):
+        async with env.factory() as db, db.begin():
+            policy, stored = await initialize_policy(db, profile, now=env.clock())
+            return policy.id, stored.id
+
+    first, second = await asyncio.gather(initialize(PROFILE), initialize(PROFILE))
+    assert first == second == await initialize(PROFILE)
+
+    different_profile = {**PROFILE, 'model_revision': 'b' * 40}
+    del different_profile['fingerprint']
+    different_profile['fingerprint'] = fingerprint(different_profile)
+    with pytest.raises(AnalysisError, match='ANALYSIS_PROFILE_MISMATCH'):
+        await initialize(different_profile)
+
+    async with env.factory() as db:
+        for table in ('matching_policies', 'text_analysis_profiles'):
+            assert await db.scalar(text(f'SELECT count(*) FROM {table}')) == 1
+        assert await db.scalar(text('SELECT generation FROM matching_runtime WHERE id = 1')) == 1
+
+
+@pytest.mark.asyncio
 async def test_policy_validation_and_repair(analysis_env):
     env = analysis_env
     async with env.factory() as db:
