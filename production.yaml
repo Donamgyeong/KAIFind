@@ -3,7 +3,7 @@ services:
     build: 
       context: ./frontend
       dockerfile: Dockerfile.prod
-    image: ghcr.io/Donamgyeong/KAIFind/frontend:${IMAGE_TAG:-latest}
+    image: ghcr.io/donamgyeong/kaifind/frontend:${IMAGE_TAG:-latest}
     container_name: frontend
     networks:
       - app-net
@@ -17,7 +17,7 @@ services:
     build: 
       context: ./backend
       dockerfile: Dockerfile.prod
-    image: ghcr.io/Donamgyeong/KAIFind/backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/donamgyeong/kaifind/backend:${IMAGE_TAG:-latest}
     container_name: backend
     init: true
     networks:
